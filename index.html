@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>WebGIS — Putri Alya Zakia</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0e1a;--bg2:#111827;--bg3:#1a2235;
+  --accent:#00e5ff;--accent2:#7c3aed;--accent3:#10b981;
+  --warn:#f59e0b;--red:#ef4444;
+  --text:#e2e8f0;--text2:#94a3b8;
+  --border:rgba(0,229,255,0.15);
+  --glow:0 0 20px rgba(0,229,255,0.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#navbar{height:56px;flex-shrink:0;background:rgba(10,14,26,0.97);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:12px;backdrop-filter:blur(10px);z-index:1000}
+.nav-logo{display:flex;align-items:center;gap:9px;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:var(--glow);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+.nav-div{width:1px;height:24px;background:var(--border);flex-shrink:0}
+.nav-info{display:flex;flex-direction:column;gap:1px}
+.nav-name{font-size:12px;font-weight:600;color:var(--text)}
+.nav-nim{font-size:10px;color:var(--text2);font-family:'Space Mono',monospace}
+.nav-stats{display:flex;gap:16px;margin-left:auto}
+.nav-stat{font-size:11px;color:var(--text2);white-space:nowrap}
+.nav-stat b{color:var(--accent);font-family:'Space Mono',monospace}
+#main{display:flex;flex:1;overflow:hidden}
+#sidebar{width:295px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+#map-container{flex:1;position:relative}
+#map{width:100%;height:100%}
+.tab-bar{display:flex;border-bottom:1px solid var(--border);background:var(--bg);flex-shrink:0}
+.tab-btn{flex:1;padding:10px 4px;font-size:11px;font-weight:500;background:transparent;border:none;color:var(--text2);cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif;border-bottom:2px solid transparent}
+.tab-btn:hover{color:var(--text);background:var(--bg3)}
+.tab-btn.active{color:var(--accent);border-bottom:2px solid var(--accent)}
+.tab-content{display:none;flex:1;overflow-y:auto;padding:12px}
+.tab-content.active{display:block}
+.tab-content::-webkit-scrollbar{width:3px}
+.tab-content::-webkit-scrollbar-thumb{background:var(--border)}
+.sec{font-size:10px;font-weight:600;color:var(--text2);letter-spacing:1.5px;text-transform:uppercase;margin:12px 0 8px}
+.basemap-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bm-btn{padding:9px 6px;border-radius:8px;background:var(--bg3);border:1px solid transparent;color:var(--text2);font-size:11px;font-weight:500;cursor:pointer;transition:all .2s;text-align:center;font-family:'Outfit',sans-serif}
+.bm-btn:hover{border-color:var(--border);color:var(--text)}
+.bm-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(0,229,255,.06)}
+.bm-icon{font-size:16px;display:block;margin-bottom:3px}
+.layer-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--bg3);border:1px solid transparent;margin-bottom:5px;cursor:pointer;transition:all .2s}
+.layer-item:hover{border-color:var(--border)}
+.layer-item.active{border-color:rgba(0,229,255,.3)}
+.ldot{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+.lname{font-size:12px;font-weight:500;flex:1}
+.lcnt{font-size:10px;color:var(--text2);font-family:'Space Mono',monospace}
+.ltog{width:30px;height:16px;border-radius:8px;background:var(--bg);border:1px solid var(--border);position:relative;cursor:pointer;transition:all .2s;flex-shrink:0}
+.ltog.on{background:var(--accent);border-color:var(--accent)}
+.ltog::after{content:'';position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:transform .2s}
+.ltog.on::after{transform:translateX(14px)}
+/* Draw toolbar */
+.draw-section{margin-top:4px}
+.draw-btn{width:100%;padding:8px 12px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-size:11px;font-weight:500;cursor:pointer;transition:all .2s;text-align:left;font-family:'Outfit',sans-serif;display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.draw-btn:hover{border-color:var(--accent);color:var(--accent)}
+.draw-btn.drawing{border-color:var(--accent3);color:var(--accent3);background:rgba(16,185,129,.08)}
+.draw-icon{font-size:14px}
+/* Info table */
+.info-table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px}
+.info-table th{background:var(--bg);color:var(--text2);padding:5px 7px;text-align:left;font-weight:600;font-size:10px;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+.info-table td{padding:5px 7px;color:var(--text);border-bottom:1px solid rgba(255,255,255,.04)}
+.info-table tr:hover td{background:var(--bg3)}
+.badge{font-size:9px;font-weight:700;padding:2px 6px;border-radius:20px;font-family:'Space Mono',monospace}
+.gsm{background:rgba(0,229,255,.12);color:var(--accent)}
+.cdma{background:rgba(124,58,237,.12);color:#a78bfa}
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px}
+.scard{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;transition:all .2s}
+.scard:hover{border-color:var(--accent)}
+.scard .n{font-size:20px;font-weight:700;font-family:'Space Mono',monospace;color:var(--accent)}
+.scard .l{font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
+.leg-item{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.leg-color{width:13px;height:13px;border-radius:3px;flex-shrink:0}
+.leg-line{width:22px;height:3px;border-radius:2px;flex-shrink:0}
+.leg-lbl{font-size:11px;color:var(--text2)}
+/* Popup */
+.leaflet-popup-content-wrapper{background:var(--bg2)!important;border:1px solid var(--border)!important;border-radius:12px!important;box-shadow:0 8px 32px rgba(0,0,0,.6)!important;padding:0!important}
+.leaflet-popup-tip{background:var(--bg2)!important}
+.leaflet-popup-content{margin:0!important;min-width:210px}
+.pbox{padding:13px}
+.ptype{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:5px;font-family:'Space Mono',monospace}
+.ptitle{font-size:14px;font-weight:600;color:var(--text);margin-bottom:7px}
+.prow{display:flex;gap:6px;margin-bottom:3px;font-size:11px}
+.pkey{color:var(--text2);min-width:65px}
+.pval{color:var(--text);font-weight:500}
+/* Modal */
+#modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+#modal-overlay.show{display:flex}
+#modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:22px;min-width:300px;max-width:380px;width:90%}
+.modal-title{font-size:14px;font-weight:700;color:var(--accent);margin-bottom:16px;font-family:'Space Mono',monospace;letter-spacing:.5px}
+.modal-field{margin-bottom:12px}
+.modal-field label{display:block;font-size:11px;color:var(--text2);margin-bottom:5px;font-weight:500}
+.modal-field input,.modal-field select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 11px;color:var(--text);font-size:12px;font-family:'Outfit',sans-serif;outline:none;transition:border-color .2s}
+.modal-field input:focus,.modal-field select:focus{border-color:var(--accent)}
+.modal-field select option{background:var(--bg2)}
+.modal-btns{display:flex;gap:8px;margin-top:16px}
+.btn-save{flex:1;padding:9px;border-radius:8px;background:var(--accent);border:none;color:#0a0e1a;font-size:12px;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;transition:opacity .2s}
+.btn-save:hover{opacity:.85}
+.btn-cancel{padding:9px 16px;border-radius:8px;background:transparent;border:1px solid var(--border);color:var(--text2);font-size:12px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.btn-cancel:hover{border-color:var(--red);color:var(--red)}
+/* Toast */
+#toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--accent3);color:#fff;padding:10px 22px;border-radius:30px;font-size:12px;font-weight:600;z-index:9998;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* Coord bar */
+#coord-bar{position:absolute;bottom:20px;left:10px;z-index:500;background:rgba(10,14,26,.85);border:1px solid var(--border);border-radius:7px;padding:5px 11px;font-family:'Space Mono',monospace;font-size:10px;color:var(--text2);backdrop-filter:blur(10px);pointer-events:none}
+#coord-bar span{color:var(--accent)}
+#gps-btn{position:absolute;bottom:55px;right:10px;z-index:500;width:38px;height:38px;border-radius:9px;background:rgba(17,24,39,.9);border:1px solid var(--border);color:var(--text);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px);transition:all .2s}
+#gps-btn:hover{border-color:var(--accent3);color:var(--accent3)}
+#gps-btn.active{border-color:var(--accent3);box-shadow:0 0 16px rgba(16,185,129,.4)}
+.leaflet-control-zoom{display:none}
+.leaflet-draw-toolbar a{background-color:var(--bg2)!important;border-color:var(--border)!important;color:var(--text)!important}
+</style>
+</head>
+<body>
+<div id="navbar">
+  <div class="nav-logo"><div class="dot"></div>WebGIS</div>
+  <div class="nav-div"></div>
+  <div class="nav-info">
+    <div class="nav-name">Putri Alya Zakia</div>
+    <div class="nav-nim">2415071044 — Teknik Geodesi</div>
+  </div>
+  <div class="nav-stats">
+    <div class="nav-stat">Tower <b id="st-t">—</b></div>
+    <div class="nav-stat">Wilayah <b id="st-w">—</b></div>
+    <div class="nav-stat">Provider <b id="st-p">—</b></div>
+  </div>
+</div>
+<div id="main">
+  <div id="sidebar">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('layer',this)">Layer</button>
+      <button class="tab-btn" onclick="switchTab('data',this)">Data</button>
+      <button class="tab-btn" onclick="switchTab('draw',this)">Gambar</button>
+      <button class="tab-btn" onclick="switchTab('legenda',this)">Info</button>
+    </div>
+
+    <!-- TAB LAYER -->
+    <div class="tab-content active" id="tab-layer">
+      <div class="sec">Basemap</div>
+      <div class="basemap-grid">
+        <button class="bm-btn active" onclick="setBasemap('osm',this)"><span class="bm-icon">🗺</span>OpenStreetMap</button>
+        <button class="bm-btn" onclick="setBasemap('satelit',this)"><span class="bm-icon">🛰</span>Satelit Esri</button>
+        <button class="bm-btn" onclick="setBasemap('topo',this)"><span class="bm-icon">⛰</span>Topografi</button>
+        <button class="bm-btn" onclick="setBasemap('dark',this)"><span class="bm-icon">🌑</span>Dark Mode</button>
+      </div>
+      <div class="sec">Layer Data</div>
+      <div class="layer-item active" id="li-wilayah" onclick="toggleLayer('wilayah')">
+        <div class="ldot" style="background:#00e5ff;opacity:.7"></div>
+        <div class="lname">Wilayah Kabupaten</div>
+        <div class="lcnt" id="cnt-w">—</div>
+        <div class="ltog on" id="tg-wilayah"></div>
+      </div>
+      <div class="layer-item active" id="li-lahan" onclick="toggleLayer('lahan')">
+        <div class="ldot" style="background:#10b981"></div>
+        <div class="lname">Penggunaan Lahan</div>
+        <div class="lcnt" id="cnt-l">—</div>
+        <div class="ltog on" id="tg-lahan"></div>
+      </div>
+      <div class="layer-item active" id="li-jalan" onclick="toggleLayer('jalan')">
+        <div class="ldot" style="background:#f59e0b;border-radius:1px;height:4px"></div>
+        <div class="lname">Jaringan Jalan</div>
+        <div class="lcnt" id="cnt-j">—</div>
+        <div class="ltog on" id="tg-jalan"></div>
+      </div>
+      <div class="layer-item active" id="li-tower" onclick="toggleLayer('tower')">
+        <div class="ldot" style="background:#ef4444;border-radius:50%"></div>
+        <div class="lname">Tower Seluler</div>
+        <div class="lcnt" id="cnt-t">—</div>
+        <div class="ltog on" id="tg-tower"></div>
+      </div>
+    </div>
+
+    <!-- TAB DATA -->
+    <div class="tab-content" id="tab-data">
+      <div class="sec">Provider Seluler</div>
+      <table class="info-table">
+        <thead><tr><th>Provider</th><th>Tipe</th><th>Tower</th></tr></thead>
+        <tbody id="tbl-provider"><tr><td colspan="3" style="color:var(--text2);text-align:center">Memuat...</td></tr></tbody>
+      </table>
+      <div class="sec">Wilayah Kabupaten</div>
+      <table class="info-table">
+        <thead><tr><th>Kabupaten</th><th>Bupati</th></tr></thead>
+        <tbody id="tbl-wilayah"><tr><td colspan="2" style="color:var(--text2);text-align:center">Memuat...</td></tr></tbody>
+      </table>
+      <div class="sec">Jaringan Jalan</div>
+      <table class="info-table">
+        <thead><tr><th>Nama Jalan</th></tr></thead>
+        <tbody id="tbl-jalan"><tr><td style="color:var(--text2);text-align:center">Memuat...</td></tr></tbody>
+      </table>
+      <div class="sec">Penggunaan Lahan</div>
+      <table class="info-table">
+        <thead><tr><th>ID</th><th>Jenis Lahan</th></tr></thead>
+        <tbody id="tbl-lahan"><tr><td colspan="2" style="color:var(--text2);text-align:center">Memuat...</td></tr></tbody>
+      </table>
+    </div>
+
+    <!-- TAB GAMBAR -->
+    <div class="tab-content" id="tab-draw">
+      <div class="sec">Simpan ke Tabel</div>
+      <div class="draw-section">
+        <button class="draw-btn" id="btn-draw-jalan" onclick="startDraw('jalan')">
+          <span class="draw-icon">〰️</span> Gambar Jalan (Polyline)
+        </button>
+        <button class="draw-btn" id="btn-draw-wilayah" onclick="startDraw('wilayah')">
+          <span class="draw-icon">🔷</span> Gambar Wilayah (Polygon)
+        </button>
+        <button class="draw-btn" id="btn-draw-lahan" onclick="startDraw('lahan')">
+          <span class="draw-icon">🟩</span> Gambar Lahan (Polygon)
+        </button>
+        <button class="draw-btn" id="btn-draw-tower" onclick="startDraw('tower')">
+          <span class="draw-icon">📍</span> Gambar Tower (Titik)
+        </button>
+      </div>
+      <div class="sec" style="margin-top:16px">Cara Penggunaan</div>
+      <div style="font-size:11px;color:var(--text2);line-height:1.8">
+        1. Klik tombol sesuai tabel yang dituju<br>
+        2. Gambar di atas peta<br>
+        3. Klik dua kali untuk selesai (polyline/polygon)<br>
+        4. Isi form atribut yang muncul<br>
+        5. Klik Simpan — data tersimpan ke PostGIS
+      </div>
+    </div>
+
+    <!-- TAB INFO -->
+    <div class="tab-content" id="tab-legenda">
+      <div class="stats-grid">
+        <div class="scard"><div class="n" id="sc-t">—</div><div class="l">Tower</div></div>
+        <div class="scard"><div class="n" id="sc-w">—</div><div class="l">Wilayah</div></div>
+        <div class="scard"><div class="n" id="sc-l">—</div><div class="l">Lahan</div></div>
+        <div class="scard"><div class="n" id="sc-p">—</div><div class="l">Provider</div></div>
+      </div>
+      <div class="sec">Wilayah</div>
+      <div class="leg-item"><div class="leg-color" style="background:rgba(0,229,255,.15);border:1px solid rgba(0,229,255,.5)"></div><div class="leg-lbl">Batas Kabupaten</div></div>
+      <div class="sec">Penggunaan Lahan</div>
+      <div class="leg-item"><div class="leg-color" style="background:rgba(16,185,129,.5)"></div><div class="leg-lbl">Sawah</div></div>
+      <div class="leg-item"><div class="leg-color" style="background:rgba(245,158,11,.5)"></div><div class="leg-lbl">Ladang</div></div>
+      <div class="leg-item"><div class="leg-color" style="background:rgba(59,130,246,.5)"></div><div class="leg-lbl">Tambak</div></div>
+      <div class="leg-item"><div class="leg-color" style="background:rgba(124,58,237,.5)"></div><div class="leg-lbl">Perkebunan</div></div>
+      <div class="leg-item"><div class="leg-color" style="background:rgba(239,68,68,.5)"></div><div class="leg-lbl">Pemukiman</div></div>
+      <div class="sec">Jalan</div>
+      <div class="leg-item"><div class="leg-line" style="background:#f59e0b"></div><div class="leg-lbl">Jalan Lintas / Utama</div></div>
+      <div class="sec">Tower</div>
+      <div class="leg-item"><div class="leg-color" style="background:#ef4444;border-radius:50%"></div><div class="leg-lbl">Tower Seluler (klik detail)</div></div>
+    </div>
+  </div>
+
+  <div id="map-container">
+    <div id="map"></div>
+    <div id="coord-bar">Lat: <span id="c-lat">—</span> | Lng: <span id="c-lng">—</span> | Zoom: <span id="c-z">—</span></div>
+    <button id="gps-btn" onclick="toggleGPS()" title="Lokasi GPS Saya">📍</button>
+  </div>
+</div>
+
+<!-- MODAL INPUT -->
+<div id="modal-overlay">
+  <div id="modal">
+    <div class="modal-title" id="modal-title">Simpan Data</div>
+    <div id="modal-fields"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="cancelDraw()">Batal</button>
+      <button class="btn-save" onclick="saveDrawing()">💾 Simpan ke PostGIS</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script>
+const bm={
+  osm:L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM',maxZoom:19}),
+  satelit:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'© Esri',maxZoom:19}),
+  topo:L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{attribution:'© OpenTopoMap',maxZoom:17}),
+  dark:L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© CartoDB',maxZoom:19})
+};
+const map=L.map('map',{zoomControl:false}).setView([-4.8,105.0],8);
+bm.osm.addTo(map);
+
+map.on('mousemove',e=>{
+  document.getElementById('c-lat').textContent=e.latlng.lat.toFixed(5);
+  document.getElementById('c-lng').textContent=e.latlng.lng.toFixed(5);
+});
+map.on('zoom',()=>document.getElementById('c-z').textContent=map.getZoom());
+document.getElementById('c-z').textContent=map.getZoom();
+
+const lc={'SAWAH':'#10b981','LADANG':'#f59e0b','TAMBAK':'#3b82f6','PERKEBUNAN':'#7c3aed','PEMUKIMAN':'#ef4444'};
+const layers={};
+const lv={wilayah:true,lahan:true,jalan:true,tower:true};
+
+// Draw layer
+const drawnItems=new L.FeatureGroup().addTo(map);
+
+// Load Wilayah
+fetch('/api/wilayah').then(r=>r.json()).then(d=>{
+  document.getElementById('cnt-w').textContent=d.features.length+' obj';
+  document.getElementById('sc-w').textContent=d.features.length;
+  document.getElementById('st-w').textContent=d.features.length;
+  document.getElementById('tbl-wilayah').innerHTML=d.features.map(f=>`<tr><td>${f.properties.nama}</td><td>${f.properties.bupati}</td></tr>`).join('');
+  layers.wilayah=L.geoJSON(d,{
+    style:()=>({color:'#00e5ff',weight:1.5,fillColor:'#00e5ff',fillOpacity:.07,dashArray:'5,5'}),
+    onEachFeature:(f,l)=>{
+      l.on('mouseover',()=>l.setStyle({fillOpacity:.18}));
+      l.on('mouseout',()=>l.setStyle({fillOpacity:.07}));
+      l.bindPopup(`<div class="pbox"><div class="ptype">Wilayah Kabupaten</div><div class="ptitle">${f.properties.nama}</div><div class="prow"><span class="pkey">Bupati</span><span class="pval">${f.properties.bupati}</span></div></div>`);
+    }
+  }).addTo(map);
+});
+
+// Load Lahan
+fetch('/api/lahan').then(r=>r.json()).then(d=>{
+  document.getElementById('cnt-l').textContent=d.features.length+' obj';
+  document.getElementById('sc-l').textContent=d.features.length;
+  document.getElementById('tbl-lahan').innerHTML=d.features.map(f=>`<tr><td>${f.properties.id}</td><td>${f.properties.jenis}</td></tr>`).join('');
+  layers.lahan=L.geoJSON(d,{
+    style:f=>{const c=lc[f.properties.jenis]||'#94a3b8';return{color:c,weight:1,fillColor:c,fillOpacity:.45}},
+    onEachFeature:(f,l)=>l.bindPopup(`<div class="pbox"><div class="ptype">Penggunaan Lahan</div><div class="ptitle">${f.properties.jenis}</div><div class="prow"><span class="pkey">ID</span><span class="pval">${f.properties.id}</span></div></div>`)
+  }).addTo(map);
+});
+
+// Load Jalan
+fetch('/api/jalan').then(r=>r.json()).then(d=>{
+  document.getElementById('cnt-j').textContent=d.features.length+' obj';
+  document.getElementById('tbl-jalan').innerHTML=d.features.map(f=>`<tr><td>${f.properties.nama}</td></tr>`).join('');
+  layers.jalan=L.geoJSON(d,{
+    style:()=>({color:'#f59e0b',weight:2.5,opacity:.9}),
+    onEachFeature:(f,l)=>l.bindPopup(`<div class="pbox"><div class="ptype">Jaringan Jalan</div><div class="ptitle">${f.properties.nama}</div></div>`)
+  }).addTo(map);
+});
+
+// Load Tower
+const tIcon=L.divIcon({html:`<div style="width:13px;height:13px;border-radius:50%;background:#ef4444;border:2px solid #fff;box-shadow:0 0 8px rgba(239,68,68,.8)"></div>`,iconSize:[13,13],iconAnchor:[6,6],className:''});
+fetch('/api/tower').then(r=>r.json()).then(d=>{
+  document.getElementById('cnt-t').textContent=d.features.length+' obj';
+  document.getElementById('sc-t').textContent=d.features.length;
+  document.getElementById('st-t').textContent=d.features.length;
+  layers.tower=L.geoJSON(d,{
+    pointToLayer:(f,ll)=>L.marker(ll,{icon:tIcon}),
+    onEachFeature:(f,l)=>l.bindPopup(`<div class="pbox"><div class="ptype">Tower Seluler</div><div class="ptitle">${f.properties.provider}</div><div class="prow"><span class="pkey">Jaringan</span><span class="pval">${f.properties.jaringan}</span></div><div class="prow"><span class="pkey">Produk</span><span class="pval">${f.properties.produk}</span></div><div class="prow"><span class="pkey">Kantor</span><span class="pval">${f.properties.alamat}</span></div></div>`)
+  }).addTo(map);
+});
+
+// Load Provider
+let providerList=[];
+fetch('/api/provider').then(r=>r.json()).then(d=>{
+  providerList=d;
+  document.getElementById('sc-p').textContent=d.length;
+  document.getElementById('st-p').textContent=d.length;
+  document.getElementById('tbl-provider').innerHTML=d.map(p=>`
+    <tr>
+      <td><b>${p.provider}</b><br><span style="font-size:10px;color:var(--text2)">${p.produk}</span></td>
+      <td><span class="badge ${p.jenis_jaringan==='GSM'?'gsm':'cdma'}">${p.jenis_jaringan}</span></td>
+      <td style="font-family:'Space Mono',monospace;color:var(--accent)">${p.jumlah_tower}</td>
+    </tr>`).join('');
+});
+
+// Toggle Layer
+function toggleLayer(n){
+  lv[n]=!lv[n];
+  const tg=document.getElementById('tg-'+n),li=document.getElementById('li-'+n);
+  if(lv[n]){if(layers[n])map.addLayer(layers[n]);tg.classList.add('on');li.classList.add('active')}
+  else{if(layers[n])map.removeLayer(layers[n]);tg.classList.remove('on');li.classList.remove('active')}
+}
+
+// Basemap
+let curBm='osm';
+function setBasemap(n,btn){
+  map.removeLayer(bm[curBm]);bm[n].addTo(map);curBm=n;
+  document.querySelectorAll('.bm-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// Tabs
+function switchTab(n,btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+n).classList.add('active');
+  btn.classList.add('active');
+}
+
+// GPS
+let gpsM=null,gpsOn=false;
+function toggleGPS(){
+  const btn=document.getElementById('gps-btn');
+  if(!gpsOn){
+    navigator.geolocation.getCurrentPosition(pos=>{
+      const ll=[pos.coords.latitude,pos.coords.longitude];
+      if(gpsM)map.removeLayer(gpsM);
+      gpsM=L.marker(ll,{icon:L.divIcon({html:`<div style="width:16px;height:16px;border-radius:50%;background:#10b981;border:3px solid #fff;box-shadow:0 0 12px rgba(16,185,129,.8)"></div>`,iconSize:[16,16],iconAnchor:[8,8],className:''})})
+        .addTo(map)
+        .bindPopup(`<div class="pbox"><div class="ptype">Posisi GPS</div><div class="ptitle">Lokasi Kamu</div><div class="prow"><span class="pkey">Lat</span><span class="pval">${ll[0].toFixed(6)}</span></div><div class="prow"><span class="pkey">Lng</span><span class="pval">${ll[1].toFixed(6)}</span></div></div>`)
+        .openPopup();
+      map.setView(ll,14);btn.classList.add('active');gpsOn=true;
+    },()=>alert('GPS tidak tersedia atau izin ditolak'));
+  } else {
+    if(gpsM){map.removeLayer(gpsM);gpsM=null;}
+    btn.classList.remove('active');gpsOn=false;
+  }
+}
+
+// ===== DRAW FEATURE =====
+let currentDraw=null,currentLayer=null,pendingGeojson=null;
+
+const drawHandlers={
+  jalan: new L.Draw.Polyline(map,{shapeOptions:{color:'#f59e0b',weight:3}}),
+  wilayah: new L.Draw.Polygon(map,{shapeOptions:{color:'#00e5ff',fillOpacity:.2}}),
+  lahan: new L.Draw.Polygon(map,{shapeOptions:{color:'#10b981',fillOpacity:.3}}),
+  tower: new L.Draw.Marker(map,{icon:tIcon})
+};
+
+const modalFields={
+  jalan:`<div class="modal-field"><label>Nama Jalan</label><input id="f-nama" placeholder="contoh: Jalan Lintas Barat"/></div>`,
+  wilayah:`<div class="modal-field"><label>Nama Kabupaten</label><input id="f-nama" placeholder="contoh: Lampung Selatan"/></div><div class="modal-field"><label>Nama Bupati</label><input id="f-bupati" placeholder="contoh: Hi. Ahmad"/></div>`,
+  lahan:`<div class="modal-field"><label>Jenis Penggunaan Lahan</label><select id="f-jenis"><option>SAWAH</option><option>LADANG</option><option>TAMBAK</option><option>PERKEBUNAN</option><option>PEMUKIMAN</option></select></div>`,
+  tower:`<div class="modal-field"><label>Provider</label><select id="f-provider"></select></div>`
+};
+
+function startDraw(type){
+  if(currentDraw){currentDraw.disable();}
+  document.querySelectorAll('.draw-btn').forEach(b=>b.classList.remove('drawing'));
+  document.getElementById('btn-draw-'+type).classList.add('drawing');
+  currentLayer=type;
+  currentDraw=drawHandlers[type];
+  currentDraw.enable();
+  showToast('Mulai menggambar '+type+' di peta...');
+}
+
+map.on(L.Draw.Event.CREATED,e=>{
+  const layer=e.layer;
+  pendingGeojson=layer.toGeoJSON().geometry;
+  drawnItems.addLayer(layer);
+
+  // Isi provider dropdown kalau tower
+  if(currentLayer==='tower'){
+    document.getElementById('f-provider') && (document.getElementById('modal-fields').innerHTML=modalFields.tower);
+    setTimeout(()=>{
+      const sel=document.getElementById('f-provider');
+      if(sel) providerList.forEach(p=>{const o=document.createElement('option');o.value=p.id_provider;o.textContent=p.provider+' ('+p.jenis_jaringan+')';sel.appendChild(o);});
+    },50);
+  }
+
+  document.getElementById('modal-title').textContent='Simpan ke Tabel: '+currentLayer.toUpperCase();
+  document.getElementById('modal-fields').innerHTML=modalFields[currentLayer];
+
+  if(currentLayer==='tower'){
+    setTimeout(()=>{
+      const sel=document.getElementById('f-provider');
+      if(sel) providerList.forEach(p=>{const o=document.createElement('option');o.value=p.id_provider;o.textContent=p.provider+' ('+p.jenis_jaringan+')';sel.appendChild(o);});
+    },50);
+  }
+
+  document.getElementById('modal-overlay').classList.add('show');
+  if(currentDraw){currentDraw.disable();currentDraw=null;}
+  document.querySelectorAll('.draw-btn').forEach(b=>b.classList.remove('drawing'));
+});
+
+async function saveDrawing(){
+  let body={geojson:pendingGeojson};
+  const type=currentLayer;
+
+  if(type==='jalan'){
+    const v=document.getElementById('f-nama').value.trim();
+    if(!v){alert('Nama jalan wajib diisi!');return;}
+    body.nama_jalan=v;
+  } else if(type==='wilayah'){
+    const n=document.getElementById('f-nama').value.trim(),b=document.getElementById('f-bupati').value.trim();
+    if(!n||!b){alert('Semua field wajib diisi!');return;}
+    body.nama_kabupaten=n;body.nama_bupati=b;
+  } else if(type==='lahan'){
+    body.penggunaan_lahan=document.getElementById('f-jenis').value;
+  } else if(type==='tower'){
+    body.id_provider=document.getElementById('f-provider').value;
+  }
+
+  try {
+    const res=await fetch('/api/save/'+type,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await res.json();
+    if(data.success){
+      document.getElementById('modal-overlay').classList.remove('show');
+      showToast('✅ Data berhasil disimpan ke tabel '+type+'!');
+      pendingGeojson=null;currentLayer=null;
+      // Reload layer
+      setTimeout(()=>reloadLayer(type),500);
+    } else {
+      alert('Gagal simpan: '+data.error);
+    }
+  } catch(e){alert('Error: '+e.message);}
+}
+
+function cancelDraw(){
+  document.getElementById('modal-overlay').classList.remove('show');
+  drawnItems.clearLayers();
+  pendingGeojson=null;currentLayer=null;
+}
+
+function reloadLayer(type){
+  if(layers[type])map.removeLayer(layers[type]);
+  if(type==='jalan'){
+    fetch('/api/jalan').then(r=>r.json()).then(d=>{
+      document.getElementById('cnt-j').textContent=d.features.length+' obj';
+      document.getElementById('tbl-jalan').innerHTML=d.features.map(f=>`<tr><td>${f.properties.nama}</td></tr>`).join('');
+      layers.jalan=L.geoJSON(d,{style:()=>({color:'#f59e0b',weight:2.5,opacity:.9}),onEachFeature:(f,l)=>l.bindPopup(`<div class="pbox"><div class="ptype">Jaringan Jalan</div><div class="ptitle">${f.properties.nama}</div></div>`)}).addTo(map);
+    });
+  } else if(type==='wilayah'){
+    fetch('/api/wilayah').then(r=>r.json()).then(d=>{
+      document.getElementById('cnt-w').textContent=d.features.length+' obj';
+      layers.wilayah=L.geoJSON(d,{style:()=>({color:'#00e5ff',weight:1.5,fillColor:'#00e5ff',fillOpacity:.07,dashArray:'5,5'}),onEachFeature:(f,l)=>{l.on('mouseover',()=>l.setStyle({fillOpacity:.18}));l.on('mouseout',()=>l.setStyle({fillOpacity:.07}));l.bindPopup(`<div class="pbox"><div class="ptype">Wilayah</div><div class="ptitle">${f.properties.nama}</div><div class="prow"><span class="pkey">Bupati</span><span class="pval">${f.properties.bupati}</span></div></div>`);}}).addTo(map);
+    });
+  } else if(type==='lahan'){
+    fetch('/api/lahan').then(r=>r.json()).then(d=>{
+      document.getElementById('cnt-l').textContent=d.features.length+' obj';
+      layers.lahan=L.geoJSON(d,{style:f=>{const c=lc[f.properties.jenis]||'#94a3b8';return{color:c,weight:1,fillColor:c,fillOpacity:.45}},onEachFeature:(f,l)=>l.bindPopup(`<div class="pbox"><div class="ptype">Lahan</div><div class="ptitle">${f.properties.jenis}</div></div>`)}).addTo(map);
+    });
+  } else if(type==='tower'){
+    fetch('/api/tower').then(r=>r.json()).then(d=>{
+      document.getElementById('cnt-t').textContent=d.features.length+' obj';
+      layers.tower=L.geoJSON(d,{pointToLayer:(f,ll)=>L.marker(ll,{icon:tIcon}),onEachFeature:(f,l)=>l.bindPopup(`<div class="pbox"><div class="ptype">Tower</div><div class="ptitle">${f.properties.provider}</div><div class="prow"><span class="pkey">Jaringan</span><span class="pval">${f.properties.jaringan}</span></div></div>`)}).addTo(map);
+    });
+  }
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+</script>
+</body>
+</html>
